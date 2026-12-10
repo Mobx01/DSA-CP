@@ -1,0 +1,78 @@
+/*Leetcode ps -2097. Valid Arrangement of Pairs
+You are given a 0-indexed 2D integer array pairs where pairs[i] = [starti, endi]. An arrangement of pairs is valid if for every index i where 1 <= i < pairs.length, we have endi-1 == starti.
+Return any valid arrangement of pairs.
+Note: The inputs will be generated such that there exists a valid arrangement of pairs.*/
+
+
+
+
+/* Approach - Iterative Hierholzer's Algorithm for Directed Eulerian Path / Valid Arrangement of Pairs (Time: O(E), Space: O(V + E))
+ * Models each pair `[u, v]` as a directed edge `u -> v`, selects an Eulerian path start node where `out_degree - in_degree == 1` (falling back to a Eulerian circuit start if all degrees match), and stitches edges in reverse post-order using an explicit stack.
+ * * Observation: 
+ * - The core invariant is Eulerian Trail Degree Balance & Post-Order Edge Consumption (LeetCode 2097 - Valid Arrangement of Pairs): in a connected directed graph where every edge must be traversed once, a non-closed Eulerian trail exists iff one vertex has `outd[v] - ind[v] == 1` (the unique start) and one has `ind[v] - outd[v] == 1` (the end), with all others balanced. If no vertex has net out-degree `+1`, the graph admits an Eulerian circuit and any starting vertex with outgoing edges works.
+ * - (Post-Order Stack Winding & Edge Erasure): Popping and appending `curr` to `eulpath` only after all outgoing edges from `curr` are exhausted (`adj[curr].empty()`) naturally handles detours/cycles before locking in the final path. Reversing `eulpath` yields `[v_0, v_1, ..., v_E]`, and adjacent pairs `(eulpath[i], eulpath[i+1])` reconstruct all `E` directed edges.
+ * - (Optimal Complexity): Let `E = pairs.size()` and `V` be the number of distinct vertices. Each of the `E` edges is pushed and popped once in `O(1)` amortized time, giving O(V + E) time and O(V + E) auxiliary space.
+ * * How it runs:
+ * Builds directed adjacency list `adj`, in-degree map `ind`, and out-degree map `outd` across all `pairs`.
+ * Finds `start` where `outd[node] - ind[node] == 1`, defaulting to `pairs[0][0]` for Eulerian circuits.
+ * Runs iterative Hierholzer's DFS with stack `st`, consuming outgoing edges from `adj[curr].back()` and recording dead-end vertices into `eulpath`.
+ * Reverses `eulpath` and pairs consecutive vertices into `res`.
+ */
+
+
+
+
+class Solution {
+public:
+    vector<vector<int>> validArrangement(vector<vector<int>>& pairs) {
+        // build graph using adjacency lists
+        unordered_map<int,vector<int>> adj;
+
+        //indegree , outdgree
+        unordered_map<int,int> ind,outd;
+        //node->degree;
+        for(auto& edge : pairs){
+            int u = edge[0],v = edge[1];
+            adj[u].push_back(v);
+            outd[u]++;
+            ind[v]++;
+        }
+
+        //starting point will be the node with outd - ind = 1
+        int start = pairs[0][0];
+        for(auto& it : adj){
+            int node = it.first;
+            if(outd[node] - ind[node] == 1){
+                start = node;
+                break;
+            }
+        }
+
+        //DFS traverse from starting node
+        vector<int> eulpath;
+        stack<int> st;
+
+        st.push(start);
+
+        while(!st.empty()){
+            int curr = st.top();
+            if(!adj[curr].empty()){
+                int ngb = adj[curr].back();
+                adj[curr].pop_back();
+                st.push(ngb);
+            }else{
+                eulpath.push_back(curr);
+                st.pop();
+            }
+        }
+
+        //build the pairs
+        reverse(begin(eulpath),end(eulpath));
+        vector<vector<int>> res;
+        for(int i =0;i<eulpath.size()-1;i++){
+            res.push_back({eulpath[i],eulpath[i+1]});
+        }
+        return res;
+
+    }
+};
